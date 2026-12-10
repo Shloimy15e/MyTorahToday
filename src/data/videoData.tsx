@@ -69,18 +69,19 @@ export const fetchRelatedVideosServer = async (
   topics: (string | number)[],
   subtopics: (string | number)[],
   authToken: string | null = null,
-  limit: number = 22
+  limit: number = 22,
+  publicRender = false
 ): Promise<Video[]> => {
+  const options: RequestInit = publicRender
+    ? { next: { revalidate: 300 } }
+    : { headers: authHeaders(authToken), cache: "no-store" };
   const url = backendUrl("/api/videos/", {
     limit: String(limit),
     topics: topics.map(String),
     subtopics: subtopics.map(String),
   });
 
-  const data = await fetchJson(url, {
-    headers: authHeaders(authToken),
-    cache: "no-store",
-  });
+  const data = await fetchJson(url, options);
 
   let videos: Video[] = data.results?.filter((v: Video) => v.id !== videoId) ?? [];
 
@@ -90,10 +91,7 @@ export const fetchRelatedVideosServer = async (
       topics: topics.map(String),
       subtopics: subtopics.map(String),
     });
-    const moreData = await fetchJson(moreUrl, {
-      headers: authHeaders(authToken),
-      cache: "no-store",
-    });
+    const moreData = await fetchJson(moreUrl, options);
     if (moreData.results) {
       videos = [...videos, ...moreData.results];
     }

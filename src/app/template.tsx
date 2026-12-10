@@ -2,7 +2,7 @@
 
 import { Suspense } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { usePathname } from "next/navigation";
+import { usePathname, useSelectedLayoutSegment } from "next/navigation";
 import { useSearchParams } from "next/navigation";
 
 function TemplateComponent({ children }: { children: React.ReactNode }) {
@@ -24,6 +24,10 @@ function TemplateComponent({ children }: { children: React.ReactNode }) {
 }
 
 export default function Template({ children }: { children: React.ReactNode }) {
+  // This internal document route has no query-string navigation. Render its
+  // content during static generation, including for clients without JavaScript.
+  const segment = useSelectedLayoutSegment();
+  if (segment === "public-video") return children;
   return (
     <Suspense fallback={null}>
       <TemplateComponent>{children}</TemplateComponent>

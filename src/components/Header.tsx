@@ -11,7 +11,7 @@ import {
   Menu, MenuButton, MenuItem, MenuItems,
   Transition, TransitionChild,
 } from "@headlessui/react";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, Suspense, useEffect, useMemo, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -62,16 +62,18 @@ function loadNavigationTopics(): Promise<Topic[]> {
   return promise;
 }
 
+function NavigationSearch(props: { open: boolean; onClose: () => void; topics: Topic[] }) {
+  const params = useSearchParams();
+  return <SearchDialog {...props} initialQuery={params.get("query") || ""}
+    initialTopic={params.get("topic") || "all"} initialSubtopic={params.get("subtopic") || "all"} />;
+}
+
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [isLoginDialogOpen, setIsLoginDialogOpen] = useState(false);
   const [isSignupDialogOpen, setIsSignupDialogOpen] = useState(false);
   const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false);
-  const searchParams = useSearchParams();
-  const queryParams = searchParams.get("query") || "";
-  const topicParams = searchParams.get("topic") || "all";
-  const subtopicParams = searchParams.get("subtopic") || "all";
   const [topics, setTopics] = useState<Topic[]>([]);
   const pathname = usePathname();
   const { session } = useSessionContext();
@@ -189,8 +191,9 @@ export default function Header() {
           </TransitionChild>
         </Dialog>
       </Transition>
-      <SearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} topics={topics}
-        initialQuery={queryParams} initialTopic={topicParams} initialSubtopic={subtopicParams} />
+      <Suspense fallback={null}>
+        <NavigationSearch open={searchOpen} onClose={() => setSearchOpen(false)} topics={topics} />
+      </Suspense>
       <SignupDialog isOpen={isSignupDialogOpen} onClose={closeDialog} />
       <LoginDialog isOpen={isLoginDialogOpen} onClose={closeDialog} />
       <LogoutDialog isOpen={isLogoutDialogOpen} onClose={closeDialog} />
