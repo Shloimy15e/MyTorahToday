@@ -58,7 +58,7 @@ export default function Header() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/topics/", { signal: controller.signal })
+    fetch("/api/topics", { signal: controller.signal })
       .then((response) => {
         if (!response.ok) throw new Error("Failed to fetch topics");
         return response.json();
@@ -68,7 +68,7 @@ export default function Header() {
         if (error.name !== "AbortError") console.error("Error fetching topics:", error);
       });
     return () => controller.abort();
-  }, [pathname]);
+  }, []);
 
   const navigation = useMemo(() => [
     { name: "Home", href: "/", icon: HomeIcon },

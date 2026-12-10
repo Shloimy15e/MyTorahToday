@@ -29,5 +29,11 @@ export async function GET(request: Request): Promise<Response> {
     const calendarRefs = await fetchDiscoveryCalendarRefs(now);
     data.results = sortTopicsForDiscovery(data.results, { now, calendarRefs });
   }
-  return NextResponse.json(data, { status: response.status });
+  return NextResponse.json(data, {
+    status: response.status,
+    headers: searchParams.size === 0 ? {
+      "Netlify-CDN-Cache-Control": "public, s-maxage=300",
+      "Netlify-Vary": "query",
+    } : {},
+  });
 }
