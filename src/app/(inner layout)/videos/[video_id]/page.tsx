@@ -3,7 +3,7 @@ import { cache, Suspense } from "react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
-import Link from "next/link";
+import IntentLink from "@/components/VideoLink";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { Error401 } from "@/components/Error401";
 import LikeButtonAndCount from "@/components/ui/LikeButtonAndCount";
@@ -86,8 +86,8 @@ export default async function VideoPage({ params }: Props) {
           </div>
           {video.description?.trim() && <section aria-labelledby="about-teaching" className="mt-9"><h2 id="about-teaching" className="mb-3 text-sm font-semibold text-stone-900">About this teaching</h2><VideoDescription description={video.description} /></section>}
           {(video.topics_data?.length > 0 || video.subtopics_data?.length > 0) && <nav aria-label="Explore this teaching's topics" className="mt-7 flex flex-wrap gap-2">
-            {video.topics_data?.map((topic) => <Link key={`topic-${topic.id}`} href={`/topics/${topic.id}`} className="inline-flex min-h-11 items-center rounded-full bg-stone-100 px-3.5 text-sm text-stone-700 transition-colors duration-200 hover:bg-stone-200 motion-reduce:transition-none">{topic.name}</Link>)}
-            {video.subtopics_data?.map((subtopic) => <Link key={`subtopic-${subtopic.id}`} href={`/subtopics/${subtopic.id}`} className="inline-flex min-h-11 items-center rounded-full bg-blue-50 px-3.5 text-sm text-primary-blue transition-colors duration-200 hover:bg-blue-100 motion-reduce:transition-none">{subtopic.name}</Link>)}
+            {video.topics_data?.map((topic) => <IntentLink key={`topic-${topic.id}`} href={`/topics/${topic.id}`} className="inline-flex min-h-11 items-center rounded-full bg-stone-100 px-3.5 text-sm text-stone-700 transition-colors duration-200 hover:bg-stone-200 motion-reduce:transition-none">{topic.name}</IntentLink>)}
+            {video.subtopics_data?.map((subtopic) => <IntentLink key={`subtopic-${subtopic.id}`} href={`/subtopics/${subtopic.id}`} className="inline-flex min-h-11 items-center rounded-full bg-blue-50 px-3.5 text-sm text-primary-blue transition-colors duration-200 hover:bg-blue-100 motion-reduce:transition-none">{subtopic.name}</IntentLink>)}
           </nav>}
         </div>
       </div>

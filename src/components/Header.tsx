@@ -31,6 +31,37 @@ const libraryLinks = [
 const controlClass = "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors duration-150 hover:bg-stone-100 active:bg-stone-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-blue motion-reduce:transition-none";
 const menuItemClass = "flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-stone-700 transition-colors hover:bg-stone-100 data-[focus]:bg-stone-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-blue motion-reduce:transition-none";
 
+const navigationTopicsTtlMs = 5 * 60 * 1000;
+let topicsRequest: { expiresAt: number; promise: Promise<Topic[]> } | undefined;
+
+function loadNavigationTopics(): Promise<Topic[]> {
+  if (topicsRequest && Date.now() < topicsRequest.expiresAt) return topicsRequest.promise;
+  const storageKey = "mtt.navigationTopics.v1";
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(storageKey) || "null");
+    if (saved?.expiresAt > Date.now() && Array.isArray(saved.topics)) {
+      return Promise.resolve(saved.topics);
+    }
+  } catch {
+    // Browsers can disable session storage.
+  }
+  const promise = fetch("/api/topics").then(async response => {
+    if (!response.ok) throw new Error("Failed to fetch topics");
+    const topics = (await response.json()).results || [];
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify({ expiresAt: Date.now() + navigationTopicsTtlMs, topics }));
+    } catch {
+      // The in-memory request still serves subsequent mounts.
+    }
+    return topics;
+  });
+  topicsRequest = { expiresAt: Date.now() + navigationTopicsTtlMs, promise };
+  void promise.catch(() => {
+    if (topicsRequest?.promise === promise) topicsRequest = undefined;
+  });
+  return promise;
+}
+
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -57,17 +88,11 @@ export default function Header() {
   }, []);
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/topics", { signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error("Failed to fetch topics");
-        return response.json();
-      })
-      .then((data) => setTopics(data.results || []))
-      .catch((error) => {
-        if (error.name !== "AbortError") console.error("Error fetching topics:", error);
-      });
-    return () => controller.abort();
+    let active = true;
+    loadNavigationTopics()
+      .then(data => { if (active) setTopics(data); })
+      .catch(error => { if (active) console.error("Error fetching topics:", error); });
+    return () => { active = false; };
   }, []);
 
   const navigation = useMemo(() => [
